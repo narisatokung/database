@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Database Viewer{% if active_table %} — {{ active_table }}{% endif %}</title>
+
+  <!-- Bootstrap 5 -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+  <!-- DataTables core + Bootstrap 5 integration -->
+  <link rel="stylesheet"
+        href="https://cdn.datatables.net/2.0.8/css/dataTables.bootstrap5.min.css" />
+
+  <!-- DataTables Buttons extension (Excel, Print) -->
+  <link rel="stylesheet"
+        href="https://cdn.datatables.net/buttons/3.0.2/css/buttons.bootstrap5.min.css" />
+
+  <style>
+    :root {
+      --sidebar-width: 230px;
+      --brand-color: #1a56db;
+      --brand-dark:  #1040aa;
+    }
+
+    /* ── Layout ────────────────────────────────── */
+    body {
+      background: #f4f6fb;
+      font-family: 'Segoe UI', 'Sarabun', sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── Topbar ────────────────────────────────── */
+    .topbar {
+      background: linear-gradient(135deg, var(--brand-color) 0%, #1e429f 100%);
+      color: #fff;
+      padding: 0 1.5rem;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 1040;
+      box-shadow: 0 2px 12px rgba(0,0,0,.18);
+    }
+    .topbar .brand {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: .03em;
+      text-decoration: none;
+      color: #fff;
+    }
+    .topbar .brand i { margin-right: .35rem; }
+
+    /* ── Sidebar ───────────────────────────────── */
+    .sidebar {
+      position: fixed;
+      top: 60px; left: 0; bottom: 0;
+      width: var(--sidebar-width);
+      background: #fff;
+      border-right: 1px solid #e5e9f2;
+      overflow-y: auto;
+      z-index: 1030;
+      padding: 1.1rem 0 2rem;
+    }
+    .sidebar .section-label {
+      font-size: .7rem;
+      font-weight: 700;
+      color: #8898aa;
+      text-transform: uppercase;
+      letter-spacing: .09em;
+      padding: .35rem 1.25rem .45rem;
+    }
+    .sidebar .nav-link {
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      padding: .5rem 1.25rem;
+      color: #374151;
+      font-size: .88rem;
+      font-weight: 500;
+      border-radius: 0;
+      transition: background .15s, color .15s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sidebar .nav-link:hover {
+      background: #eef2ff;
+      color: var(--brand-color);
+    }
+    .sidebar .nav-link.active {
+      background: #eef2ff;
+      color: var(--brand-color);
+      font-weight: 700;
+      border-left: 3px solid var(--brand-color);
+    }
+    .sidebar .nav-link i { font-size: .95rem; flex-shrink: 0; }
+
+    /* ── Main content ──────────────────────────── */
+    .main-content {
+      margin-left: var(--sidebar-width);
+      margin-top: 60px;
+      padding: 2rem 2rem 3rem;
+      min-height: calc(100vh - 60px);
+    }
+
+    /* ── Card ──────────────────────────────────── */
+    .table-card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 16px rgba(0,0,0,.07);
+      padding: 1.75rem 2rem 2rem;
+    }
+    .table-card .card-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.4rem;
+    }
+    .table-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+    .table-title .badge {
+      font-size: .72rem;
+      font-weight: 600;
+      padding: .3em .65em;
+    }
+
+    /* ── DataTable overrides ───────────────────── */
+    table.dataTable thead th {
+      background: #f8faff;
+      color: #374151;
+      font-weight: 600;
+      font-size: .82rem;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      white-space: nowrap;
+      border-bottom: 2px solid #e5e9f2;
+    }
+    table.dataTable tbody tr:hover {
+      background-color: #f0f4ff !important;
+    }
+    table.dataTable tbody td {
+      font-size: .88rem;
+      color: #374151;
+      vertical-align: middle;
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    table.dataTable tbody td[title] { cursor: help; }
+
+    div.dt-buttons {
+      display: flex;
+      gap: .4rem;
+      flex-wrap: wrap;
+    }
+    div.dt-buttons .btn {
+      border-radius: 8px !important;
+      font-size: .82rem;
+      font-weight: 600;
+      padding: .42rem .9rem;
+    }
+
+    /* ── Empty state ───────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 5rem 2rem;
+      color: #94a3b8;
+    }
+    .empty-state i { font-size: 3.5rem; margin-bottom: 1rem; display: block; }
+    .empty-state p { font-size: 1.1rem; font-weight: 500; }
+
+    /* ── Responsive: collapse sidebar on small screens ─ */
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .main-content { margin-left: 0; padding: 1rem; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ── Topbar ─────────────────────────────────────────────────────────── -->
+  <header class="topbar">
+    <a class="brand" href="/">
+      <i class="bi bi-database-fill"></i> Database Viewer
+    </a>
+    <span class="ms-auto text-white-50" style="font-size:.82rem;">
+      {{ tables | length }} table{{ 's' if tables | length != 1 }}
+    </span>
+  </header>
+
+  <!-- ── Sidebar ────────────────────────────────────────────────────────── -->
+  <nav class="sidebar">
+    <div class="section-label">Tables</div>
+    {% for table in tables %}
+    <a href="{{ url_for('view_table', table_name=table) }}"
+       class="nav-link {% if table == active_table %}active{% endif %}">
+      <i class="bi bi-table"></i>
+      <span title="{{ table }}">{{ table }}</span>
+    </a>
+    {% endfor %}
+  </nav>
+
+  <!-- ── Main content ───────────────────────────────────────────────────── -->
+  <main class="main-content">
+
+    {% if active_table %}
+    <!-- ── Table card ─────────────────────────── -->
+    <div class="table-card">
+      <div class="card-header-row">
+        <div class="table-title">
+          <i class="bi bi-table text-primary"></i>
+          {{ active_table }}
+          <span class="badge bg-primary bg-opacity-10 text-primary">
+            {{ rows | length }} rows
+          </span>
+          <span class="badge bg-secondary bg-opacity-10 text-secondary">
+            {{ columns | length }} cols
+          </span>
+        </div>
+      </div>
+
+      {% if rows %}
+      <div class="table-responsive">
+        <table id="mainTable"
+               class="table table-striped table-hover table-bordered align-middle w-100">
+          <thead>
+            <tr>
+              {% for col in columns %}
+              <th>{{ col }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              {% for cell in row %}
+              <td title="{{ cell if cell is not none else '' }}">
+                {{ cell if cell is not none else '' }}
+              </td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <i class="bi bi-inbox"></i>
+        <p>This table has no rows.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    {% else %}
+    <!-- ── Welcome splash ─────────────────────── -->
+    <div class="empty-state mt-5">
+      <i class="bi bi-database text-primary"></i>
+      <p class="text-dark fw-semibold fs-5">Welcome to Database Viewer</p>
+      <p class="text-muted">Select a table from the sidebar to get started.</p>
+      {% if tables %}
+      <a href="{{ url_for('view_table', table_name=tables[0]) }}"
+         class="btn btn-primary mt-2">
+        <i class="bi bi-table me-1"></i> View "{{ tables[0] }}"
+      </a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+  </main>
+
+  <!-- ── Scripts ────────────────────────────────────────────────────────── -->
+  <!-- jQuery (required by DataTables) -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+  <!-- Bootstrap 5 JS bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- DataTables core + Bootstrap 5 -->
+  <script src="https://cdn.datatables.net/2.0.8/js/dataTables.min.js"></script>
+  <script src="https://cdn.datatables.net/2.0.8/js/dataTables.bootstrap5.min.js"></script>
+
+  <!-- DataTables Buttons + Excel (JSZip) + HTML5 + Bootstrap 5 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/3.0.2/js/dataTables.buttons.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/3.0.2/js/buttons.bootstrap5.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/3.0.2/js/buttons.html5.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/3.0.2/js/buttons.print.min.js"></script>
+
+  {% if active_table and rows %}
+  <script>
+    $(document).ready(function () {
+      $("#mainTable").DataTable({
+        /* ── Pagination ──────────────────────────── */
+        pageLength: 10,
+        lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "All"]],
+
+        /* ── Export buttons ─────────────────────── */
+        dom: "<'row mb-3'<'col-sm-6 d-flex align-items-center gap-2'lB><'col-sm-6 d-flex justify-content-end'f>>" +
+             "<'row'<'col-12'tr>>" +
+             "<'row mt-3'<'col-sm-5'i><'col-sm-7 d-flex justify-content-end'p>>",
+
+        buttons: [
+          {
+            extend: "excelHtml5",
+            text: '<i class="bi bi-file-earmark-excel me-1"></i> Export Excel',
+            className: "btn btn-sm btn-success",
+            title: "{{ active_table }}",
+            exportOptions: { columns: ":visible" }
+          },
+          {
+            extend: "print",
+            text: '<i class="bi bi-printer me-1"></i> Print',
+            className: "btn btn-sm btn-secondary",
+            title: "{{ active_table }}",
+            exportOptions: { columns: ":visible" }
+          }
+        ],
+
+        /* ── Column overflow handling ───────────── */
+        columnDefs: [
+          { targets: "_all", render: function (data) {
+              if (!data) return "";
+              var str = String(data);
+              return str.length > 80
+                ? '<span title="' + str.replace(/"/g, "&quot;") + '">' + str.substring(0, 80) + "…</span>"
+                : str;
+            }
+          }
+        ],
+
+        /* ── Language ────────────────────────────── */
+        language: {
+          search: "🔍 Search:",
+          lengthMenu: "Show _MENU_ entries",
+          info: "Showing _START_ to _END_ of _TOTAL_ records",
+          paginate: { previous: "‹ Prev", next: "Next ›" }
+        },
+
+        /* ── Scroll for wide tables ──────────────── */
+        scrollX: true,
+        autoWidth: false,
+        responsive: false,
+      });
+    });
+  </script>
+  {% endif %}
+
+</body>
+</html>
